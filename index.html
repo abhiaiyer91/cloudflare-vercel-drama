@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cloudflare vs Vercel – Drama Timeline</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0a0a0a;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:40px 16px 80px}
+  .wrap{max-width:680px;margin:0 auto}
+  .header{text-align:center;margin-bottom:40px}
+  .badges{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+  .badge{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
+  .badge-cf{background:rgba(246,130,31,.15);border:1px solid rgba(246,130,31,.3);color:#f6821f}
+  .badge-v{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#fff}
+  h1{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+  .sub{margin-top:8px;font-size:13px;color:rgba(255,255,255,.35)}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:24px}
+  .filter-btn{padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid;transition:all .2s;background:none}
+  .legend{display:flex;gap:16px;justify-content:center;margin-bottom:32px;flex-wrap:wrap}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:rgba(255,255,255,.4)}
+  .legend-dot{width:8px;height:8px;border-radius:50%}
+  .timeline{position:relative}
+  .spine{position:absolute;left:19px;top:0;bottom:0;width:1px;background:rgba(255,255,255,.07)}
+  .era-label{display:flex;align-items:center;gap:12px;padding-left:48px;margin-bottom:12px;margin-top:24px}
+  .era-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;padding:2px 8px;border-radius:4px}
+  .era-line{flex:1;height:1px}
+  .event-row{position:relative;padding-left:48px;margin-bottom:4px}
+  .dot{position:absolute;left:13px;top:20px;width:13px;height:13px;border-radius:50%;z-index:10;transition:box-shadow .2s}
+  .card{border-radius:12px;cursor:pointer;transition:all .2s;overflow:hidden}
+  .card-header{padding:12px 16px}
+  .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .card-date{font-size:12px;color:rgba(255,255,255,.3)}
+  .actor-pill{display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .card-title{font-size:14px;font-weight:600;line-height:1.3;color:rgba(255,255,255,.85)}
+  .card-title.open{color:#fff}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+  .tag{font-size:11px;padding:2px 6px;border-radius:4px}
+  .toggle{font-size:18px;color:rgba(255,255,255,.2);margin-top:2px;flex-shrink:0}
+  .card-body{padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.06)}
+  .card-body p{font-size:13px;line-height:1.6;color:rgba(255,255,255,.6);margin-top:12px}
+  .tweet{display:block;margin-top:12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);padding:12px;text-decoration:none;transition:filter .2s}
+  .tweet:hover{filter:brightness(1.15)}
+  .tweet-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .tweet-user{display:flex;align-items:center;gap:8px}
+  .tweet-avatar{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+  .tweet-name{font-size:12px;font-weight:600;color:#fff;line-height:1.2}
+  .tweet-handle{font-size:11px;color:rgba(255,255,255,.4)}
+  .tweet-text{font-size:12px;line-height:1.5;color:rgba(255,255,255,.75)}
+  .tweet-stats{display:flex;gap:16px;margin-top:8px}
+  .tweet-stat{font-size:11px;color:rgba(255,255,255,.3)}
+  .footer{text-align:center;font-size:12px;color:rgba(255,255,255,.15);margin-top:40px}
+  a{color:inherit}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState} = React;
+
+const CF='#f6821f', W='rgba(255,255,255,0.85)';
+
+const ACTORS={
+  cf:{label:'Cloudflare',color:'#f6821f',bg:'rgba(246,130,31,.12)',border:'rgba(246,130,31,.35)',
+    svg:<svg viewBox="0 0 64 64" width="16" height="16"><path fill="#f6821f" d="M41.6 40.2c.2-.6.1-1.2-.2-1.7-.3-.4-.8-.7-1.4-.8l-19.7-.3c-.2 0-.3-.1-.4-.2-.1-.1-.1-.3 0-.5.1-.3.4-.5.7-.5l19.8-.3c2.4-.1 4.9-2 5.8-4.3l1.1-3c.1-.2.1-.4 0-.6-1.5-6.7-7.5-11.7-14.7-11.7-6.6 0-12.2 4.3-14.2 10.2-1.3-.9-2.9-1.4-4.6-1.3-3.2.2-5.8 2.7-6.1 5.9-.1.8 0 1.5.2 2.2C4.9 34.8 2 38 2 42c0 4.4 3.6 8 8 8h31c3.9 0 7-3.1 7-7 0-1.4-.4-2.6-1.1-3.6l-5.3.8z"/></svg>},
+  vercel:{label:'Vercel',color:'#ffffff',bg:'rgba(255,255,255,.08)',border:'rgba(255,255,255,.2)',
+    svg:<svg viewBox="0 0 512 512" width="14" height="14"><path fill="white" d="M256 48L496 464H16z"/></svg>},
+  community:{label:'Community',color:'#a78bfa',bg:'rgba(167,139,250,.1)',border:'rgba(167,139,250,.3)',
+    svg:<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#a78bfa" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>},
+};
+
+const ERAS={
+  'Origins':{color:'#6b7280',year:'2020–21'},
+  'Rivalry Heats Up':{color:'#f59e0b',year:'2023–24'},
+  'OpenNext Era':{color:'#3b82f6',year:'2024–25'},
+  'The Vibe Coding Wars':{color:'#ef4444',year:'Feb 2026'},
+};
+
+const TAG_COLORS=['#3b82f6','#10b981','#f59e0b','#ec4899','#8b5cf6','#06b6d4','#ef4444'];
+const tagColor=t=>TAG_COLORS[Math.abs(t.split('').reduce((a,c)=>a+c.charCodeAt(0),0))%TAG_COLORS.length];
+
+const events=[
+  {date:'Dec 17, 2020',era:'Origins',actor:'cf',title:'Cloudflare Pages Launches (Beta)',body:'Cloudflare announces the beta of Cloudflare Pages, a JAMstack platform built on its edge network. Free tiers, fast performance, GitHub integration. Cloudflare\'s opening shot into Vercel\'s territory.',tags:['Pages','launch'],link:'https://blog.cloudflare.com/cloudflare-pages-ga'},
+  {date:'Apr 12, 2021',era:'Origins',actor:'cf',title:'Cloudflare Pages Goes GA',body:'Cloudflare Pages exits beta and becomes generally available, claiming twice the speed of competitors with built-in analytics and free tiers. The competitive positioning against Vercel is now overt.',tags:['Pages','GA'],link:'https://blog.cloudflare.com/cloudflare-pages-ga'},
+  {date:'May 12, 2023',era:'Rivalry Heats Up',actor:'community',title:'"The Vercel Tax" — Named and Shamed',body:'Jens Neuse of Wundergraph coins "Vercel tax" in a widely-shared blog post, criticizing Vercel\'s high markups on Postgres, Redis, and Blob storage. The phrase goes viral and permanently frames Vercel\'s pricing narrative.',tags:['Vercel tax','pricing'],link:'https://wundergraph.com/blog/dodging_the_vercel_tax'},
+  {date:'Jul 22, 2024',era:'Rivalry Heats Up',actor:'community',title:'HN Thread: "Why Are People Paying So Much for Vercel?"',body:'A Hacker News thread amplifies the "Vercel tax." Developers cite surprise bills from $30 to $2,000 from crawlers, lock-in difficulties, and premium pricing for Node.js + Lambda + CDN. Hundreds of comments.',tags:['Vercel tax','HN','pricing'],link:'https://news.ycombinator.com/item?id=41031912'},
+  {date:'Sep 26, 2024',era:'OpenNext Era',actor:'cf',title:'Cloudflare Officially Joins OpenNext',tweet:{handle:'@thdxr',name:'dax',url:'https://x.com/thdxr/status/1839292380639539281',text:'Cloudflare has officially joined OpenNext to help solve the nextjs vendor lock-in problem 🎉 they are now maintaining an official adapter that can deploy your nextjs app to cloudflare',views:'320K',likes:'2.6K'},body:'At Builder Day 2024, Cloudflare announces its collaboration with OpenNext — an open-source adapter for deploying Next.js apps anywhere. A direct structural challenge to Vercel\'s ecosystem moat.',tags:['OpenNext','lock-in'],link:'https://blog.cloudflare.com/builder-day-2024-announcements'},
+  {date:'Mar 21, 2025',era:'OpenNext Era',actor:'community',title:'Next.js CVE-2025-29927: Critical Auth Bypass',body:'Vercel discloses CVE-2025-29927, a critical (CVSS 9.1) authorization bypass in Next.js middleware exposing protected routes. Affects versions 11.1.4–13.5.6, 14.x before 14.2.25, 15.x before 15.2.3. Fuels governance concerns about one company owning a framework used by millions.',tags:['CVE','security','Next.js'],link:'https://nextjs.org/blog/cve-2025-29927'},
+  {date:'Apr 8, 2025',era:'OpenNext Era',actor:'cf',title:'OpenNext Cloudflare Adapter 1.0 Released',body:'Cloudflare releases the 1.0-beta of the OpenNext Cloudflare adapter, enabling seamless Next.js deployments on Workers with Node.js runtime support. The practical culmination of the Sep 2024 partnership.',tags:['OpenNext','Workers'],link:'https://blog.cloudflare.com/deploying-nextjs-apps-to-cloudflare-workers-with-the-opennext-adapter'},
+  {date:'Oct 5, 2025',era:'OpenNext Era',actor:'community',title:'Blog: "Vercel vs Cloudflare" Analysis Goes Viral',body:'Bharath publishes a widely-read analysis contrasting Vercel\'s empathy-driven DX with Cloudflare\'s visibility and control focus — set against mounting pricing complaints and performance praise for Cloudflare.',tags:['analysis','community'],link:'https://www.bharath.sh/writing/vercel-vs-cloudflare'},
+  {date:'Feb 24, 2026',era:'The Vibe Coding Wars',actor:'community',title:'"Dax Collecting People Like Infinity Stones"',tweet:{handle:'@Shreyassanthu77',name:'Shreyas Mididoddi',url:'https://x.com/Shreyassanthu77/status/2026220674814296360',text:'Lol wtf @thdxr just collecting all the people like infinity stones  quick somebody poach dillon before dax does it he must be stopped',views:'—',likes:'—'},body:'As Cloudflare assembles its Vinext dream team and Dax keeps pulling in engineers, the community notices the Avengers assembling moment.',tags:['recruiting','dax','lol']},
+  {date:'Feb 24, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'"Next.js Liberation Day"',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2026386974580330830',text:"It's Next.js Liberation Day. The #1 request we kept hearing: help us run Next fast and secure, without the lock-in and the costs. So we did it. We kept the amazing DX of @nextjs, without the bespoke tooling, built on @vite. Next.js belongs to everyone.",views:'1.6M',likes:'3.8K'},body:'Cloudflare CTO frames the Vinext launch as a political declaration. "Next.js belongs to everyone, not one company." 1.6M views.',tags:['Vinext','liberation','CTO']},
+  {date:'Feb 24, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'"We Rebuilt Next.js in a Week"',tweet:{handle:'@Cloudflare',name:'Cloudflare',url:'https://x.com/Cloudflare/status/2026415441149571095',text:'We rebuilt Next.js in a week. No, really. The team ported the framework to run natively on Workers to prove what\'s possible with edge-first architecture.',views:'1.8M',likes:'25.2K'},body:'Cloudflare drops the Vinext blog post. 1.8M views. The implicit message: Next.js does not need Vercel.',tags:['Vinext','AI','edge']},
+  {date:'Feb 25, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'Dane Takes Credit for the Talent Pipeline to Opencode',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2026558459920187833',text:'I like to think i helped get @RhysSullivan to Opencode. I feel like it should be mentioned in the next investor letter.',views:'—',likes:'—'},body:'Cloudflare CTO jokes he helped pipeline talent to Dax\'s opencode.ai and wants credit in the investor letter. Far from embarrassed — celebrating it.',tags:['recruiting','opencode','lol']},
+  {date:'Feb 25, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: "I Will Liberate Cloudflare Users"',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2026755796902752360',text:'Because of their wildly dishonest framing of liberating Next. I will liberate Cloudflare users though 😊',views:'—',likes:'—'},body:'Guillermo flips Cloudflare\'s Liberation Day framing right back. If they\'re liberating Next.js users, Vercel will liberate Cloudflare users from wrangler.json hell.',tags:['rhetoric','CEO drama']},
+  {date:'Feb 25, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: "Delete All the wrangler.json Nonsense"',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2026706885249057037',text:'Yes. Delete all the wrangler.json config nonsense, all the proprietary cf imports, and run it on Vercel!',views:'51.4K',likes:'1.13K'},body:'Guillermo responds to someone frustrated with Cloudflare\'s DX complexity with a pointed invitation: just run it on Vercel.',tags:['DX','lock-in','CEO drama']},
+  {date:'Feb 25, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte Coins "Slop Fork" + tldraw Fallout',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2026782878609322317',text:'Wow, @tldraw is moving their tests to a closed source repo to prevent a Slop Fork',views:'—',likes:'16K'},body:'Malte Ubl coins "Slop Fork" — an AI-vibe-coded clone of an open source project — noting that tldraw is now hiding test suites to prevent the same fate as Next.js.',tags:['slop fork','coinage']},
+  {date:'Feb 25, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte: Steve Was "Pre-Sub-Tweeting a World He Created"',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2026794820992381212',text:'Steve was the one who slop forked next.js. So, he was pre-sub-tweeting a world which he created himself.',views:'195K',likes:'1.3K'},body:'Malte exposes the irony: the Cloudflare engineer who lamented open source projects hiding tests was the same person who vibe-forked Next.js and caused the problem.',tags:['irony','slop fork']},
+  {date:'Feb 26, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte: "Slop Fork vs. Something New"',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2026804058930163931',text:'Home work: Think about how it is different to build something new and interesting vs. making a pure Slop Fork',views:'5,854',likes:'234'},body:'A philosophical provocation: what is the difference between genuine innovation and just AI-copying an existing framework?',tags:['slop fork','philosophy']},
+  {date:'Feb 26, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'Dane Catches Malte Using AI Agents to Write Tests',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2026803518284419424',text:'[quote-tweeting Malte Ubl\'s post about spending 36 hours running 6 concurrent AI agents to unskip spec tests]',views:'12.9K',likes:'767'},body:'Devastating gotcha: Dane finds Malte\'s own January post about using 6 concurrent AI agents for 36 hours to write tests. The "slop fork" criticism suddenly looks hypocritical.',tags:['gotcha','hypocrisy','AI']},
+  {date:'Feb 26, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: Bug Bounty Money to Charity',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2026866021873889672',text:"Due to how these bug bounty programs work, we're getting paid for the discoveries by Cloudflare / Matthew. Please reply with interesting AI and cybersecurity research teams or open source projects we should donate the funds to!",views:'—',likes:'—'},body:'PR masterclass: Vercel is getting paid by Cloudflare\'s own bug bounty program for finding the vulns — and Guillermo publicly asks the community where to donate the money.',tags:['bug bounty','PR','savage']},
+  {date:'Feb 26, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: 7 Vulnerabilities in Vinext',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2026864132423823499',text:"We've identified, responsibly disclosed, and confirmed 2 critical, 2 high, 2 medium, 1 low security vulnerabilities in Cloudflare's vibe-coded framework Vinext. Vibe coding is a useful tool, especially when used responsibly.",views:'941.6K',likes:'24.1K'},body:'Vercel CEO announces 7 security vulnerabilities in Vinext (2 critical), framing it as responsible disclosure while calling out the dangers of AI-vibe-coded infrastructure.',tags:['security','Vinext','CEO drama']},
+  {date:'Feb 26, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'Dane: "We Look Forward to Your PR"',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2026871192418927080',text:'Thanks. We really appreciate. We are also looking forward to seeing your PR for the full test suite! We are very excited to hear that you were working on this!',views:'14.9K',likes:'877'},body:'Cloudflare CTO responds to the security disclosure with dripping sarcasm: "looking forward to your PR for the test suite." Calling Vercel\'s bluff — contribute instead of dunking.',tags:['sarcasm','clap back']},
+  {date:'Feb 26, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: "Desperate Times for Cloudflare?"',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2026892700289736849',text:'Correct. Desperate times call for desperate measures for Cloudflare?',views:'—',likes:'—'},body:'Guillermo frames Vinext not as a power move but as a sign of Cloudflare scrambling and acting out of desperation.',tags:['framing','CEO drama']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte: "Most Next.js Projects Don\'t Run on Vercel"',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2027258948953452832',text:"I think the single hoster thing is just not true. Next.js is the most widely supported framework by hosts and the vast majority of next projects don't run on Vercel.",views:'—',likes:'—'},body:'Malte directly rebuts the core "Vercel lock-in" narrative — Next.js is actually the most widely hosted framework and most projects do not even run on Vercel.',tags:['lock-in','rebuttal']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte: "It\'s Cloudflare\'s Job to Make Frameworks Work"',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2027261528756650004',text:"Ultimately, it's Cloudflare's responsibility to make framework work well on their platform. They built a weird platform making it harder to support. Now they picked the ultra hard way of forking rather than making the real framework work well. I hope it works out for them.",views:'—',likes:'—'},body:'Cloudflare built a non-standard platform, then took the nuclear option of forking instead of doing integration work. Ends with ice-cold: "I hope it works out for them."',tags:['platform','cold','rebuttal']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte: Liberal Licensing Minimizes the Value of Slop Forks',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2027412284289790439',text:'IMO the right model (see Vercel) is liberal licensing, trying to grow the pie and getting a chunk rather than aiming for exclusivity. Clearly that isn\'t a protection from slop forks, but it minimizes the value of the slop fork.',views:'—',likes:'—'},body:'Liberal licensing makes slop forks less valuable — if the original is already open and widely available, why use a vibe-coded copy?',tags:['philosophy','licensing']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'Dane Reframes "Slop Forks" as Engineering History',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2027273129652035935',text:'"Slop forks" are old as time. @_developit reimplemented React\'s API surface with Preact, validated against the same contracts, shipped something faster and more portable. Using an existing project\'s API contracts to build a reimplementation on better infrastructure is how good human and AI engineering works.',views:'9,832',likes:'1.43K'},body:'Cloudflare CTO argues reimplementing APIs is a proud engineering tradition — Preact, memory-safe Rust rewrites of core Unix tools. Comparing Vinext to respected projects.',tags:['rebuttal','Preact','engineering']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: "A New Low in All of Tech History"',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2027449792838910266',text:'Cloudflare put the safety of the US federal government in jeopardy for a PR campaign of vibe coded infrastructure. Competition aside, truly a new low in probably all of tech history.',views:'—',likes:'—'},body:'Guillermo goes nuclear: accusing Cloudflare of putting US federal government safety at risk for a PR stunt. The strongest statement of the entire saga.',tags:['government','nuclear','ethics']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'Cloudflare CTO Brags About cio.gov',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2027516276029985130',text:'The first site live is https://cio.gov. @ndstudio @as400495 @jgebbia … since when did federal government move this fast.',views:'—',likes:'—'},body:'Cloudflare CTO celebrates a US federal government site going live on Cloudflare — right as Vinext is found riddled with vulnerabilities.',tags:['government','cio.gov']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: "Wow. Very Interesting."',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2027446950468194318',text:'Wow. Very interesting in light of this…',views:'104K',likes:'1.85K'},body:'Guillermo quote-tweets the Cloudflare CTO bragging about cio.gov. A razor-sharp callback to the Vinext security vulnerabilities. Just five words. Devastating.',tags:['government','CEO drama']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: Vuln Count Rises to 10, React Team Insulted',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2027458213390757898',text:"Insulting the React team's hard OSS work (they worked on Flight for years) as 'human slop' is also a new low. A single security researcher at Vercel found 10 vulnerabilities in the code you gave the US government within hours (count went up btw)",views:'—',likes:'—'},body:'The vulnerability count rises to 10. A new front opens: a Cloudflare person called React\'s work "human slop", disrespecting years of OSS work by the React Flight team.',tags:['React','OSS','vulns','escalation']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'cf',title:'Dane: "That Is Basically a Static Site. Stop Fear Mongering."',tweet:{handle:'@dok2001',name:'Dane Knecht (Cloudflare CTO)',url:'https://x.com/dok2001/status/2027449223319351526',text:'That is basically a static site. Stop fear mongering.',views:'15.6K',likes:'555'},body:'Cloudflare CTO fires back at Guillermo — cio.gov is just a static site, not running Vinext. But the CXO-level sparring has already dragged a federal site into the drama.',tags:['government','clap back']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Guillermo: The "Human Slop" Reply Gets Deleted',tweet:{handle:'@rauchg',name:'Guillermo Rauch (Vercel CEO)',url:'https://x.com/rauchg/status/2027476325137780965',text:"He's now deleted this reply where he called @MetaOpenSource 'human slop', which he packaged as Vinext and shipped straight to .gov",views:'—',likes:'—'},body:'A Cloudflare person deleted their "human slop" reply — but Guillermo had already screenshotted it. Full arc: called React "human slop", packaged it as Vinext, shipped it to .gov.',tags:['deleted tweet','receipts','React']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'vercel',title:'Malte: Another Security Firm Piles On',tweet:{handle:'@cramforce',name:'Malte Ubl (Vercel)',url:'https://x.com/cramforce/status/2027462715628048394',text:'Minimum bar for slop forks, run this prompt: /clear\nTake a step back and analyze the code for security vulnerabilities',views:'25.2K',likes:'1.01K'},body:'Hacktron AI independently vibe-hacked Vinext and found more vulns including a critical session leak. Malte: the bare minimum is just asking your AI to check for security holes before shipping.',tags:['security','slop fork']},
+  {date:'Feb 27, 2026',era:'The Vibe Coding Wars',actor:'community',title:'"The Sexual Tension Must Be Crazy"',tweet:{handle:'@jefftangx',name:'Jeff Tang',url:'https://x.com/jefftangx/status/2027441097249563114',text:'the sexual tension between Vercel and Cloudflare employees must be crazy',views:'—',likes:'—'},body:'The community sums it up. Reply from @GlitchPoool: "fr they keep sniping each other on twitter while we\'re in the middle trying to decide whether to use pages or workers or just deploy on vercel lmao."',tags:['community','lol']},
+];
+
+const XIcon=()=><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.911-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>;
+
+function TweetCard({tweet}){
+  return(
+    <a href={tweet.url} target="_blank" rel="noopener noreferrer" className="tweet" onClick={e=>e.stopPropagation()}>
+      <div className="tweet-header">
+        <div className="tweet-user">
+          <div className="tweet-avatar">{tweet.name[0]}</div>
+          <div><div className="tweet-name">{tweet.name}</div><div className="tweet-handle">{tweet.handle}</div></div>
+        </div>
+        <span style={{color:'rgba(255,255,255,0.3)'}}><XIcon/></span>
+      </div>
+      <div className="tweet-text">{tweet.text}</div>
+      {(tweet.views!=='—'||tweet.likes!=='—')&&(
+        <div className="tweet-stats">
+          {tweet.views!=='—'&&<span className="tweet-stat">👁 {tweet.views}</span>}
+          {tweet.likes!=='—'&&<span className="tweet-stat">❤️ {tweet.likes}</span>}
+        </div>
+      )}
+    </a>
+  );
+}
+
+function App(){
+  const [expanded,setExpanded]=useState(null);
+  const [filter,setFilter]=useState('All');
+  const eras=['All',...Object.keys(ERAS)];
+  const filtered=filter==='All'?events:events.filter(e=>e.era===filter);
+  let lastEra=null;
+
+  return(
+    <div className="wrap">
+      <div className="header">
+        <div className="badges">
+          <div className="badge badge-cf">{ACTORS.cf.svg} Cloudflare</div>
+          <span style={{color:'rgba(255,255,255,0.2)',fontSize:22,fontWeight:300}}>vs</span>
+          <div className="badge badge-v">{ACTORS.vercel.svg} Vercel</div>
+        </div>
+        <h1>The Complete Drama Timeline</h1>
+        <p className="sub">2020 → Feb 2026 · Click any event to expand · {events.length} events</p>
+      </div>
+
+      <div className="filters">
+        {eras.map(era=>{
+          const active=filter===era;
+          const ed=ERAS[era];
+          return(
+            <button key={era} className="filter-btn" onClick={()=>setFilter(era)} style={{
+              background:active?(ed?.color||'white'):'rgba(255,255,255,0.07)',
+              color:active?(era==='All'?'black':'white'):'rgba(255,255,255,0.5)',
+              borderColor:active?(ed?.color||'white'):'rgba(255,255,255,0.1)',
+            }}>
+              {era==='All'?'All Events':era}{ed&&<span style={{marginLeft:4,opacity:.6}}>{ed.year}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="legend">
+        {Object.entries(ACTORS).map(([k,a])=>(
+          <div key={k} className="legend-item">
+            <div className="legend-dot" style={{background:a.color}}/>
+            {a.label}
+          </div>
+        ))}
+      </div>
+
+      <div className="timeline">
+        <div className="spine"/>
+        {filtered.map((ev,i)=>{
+          const actor=ACTORS[ev.actor];
+          const isOpen=expanded===i;
+          const eraData=ERAS[ev.era];
+          const showEra=ev.era!==lastEra&&filter==='All';
+          lastEra=ev.era;
+          return(
+            <div key={i}>
+              {showEra&&(
+                <div className="era-label">
+                  <span className="era-tag" style={{color:eraData.color,background:`${eraData.color}18`,border:`1px solid ${eraData.color}40`}}>{ev.era}</span>
+                  <div className="era-line" style={{background:`${eraData.color}25`}}/>
+                </div>
+              )}
+              <div className="event-row">
+                <div className="dot" style={{background:actor.color,boxShadow:isOpen?`0 0 12px ${actor.color}`:'none'}}/>
+                <div className="card" onClick={()=>setExpanded(isOpen?null:i)} style={{
+                  background:isOpen?actor.bg:'rgba(255,255,255,0.03)',
+                  border:`1px solid ${isOpen?actor.border:'rgba(255,255,255,0.07)'}`,
+                }}>
+                  <div className="card-header">
+                    <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8}}>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div className="card-meta">
+                          <span className="card-date">{ev.date}</span>
+                          <span className="actor-pill" style={{background:actor.bg,border:`1px solid ${actor.border}`,color:actor.color}}>
+                            {actor.svg}&nbsp;{actor.label}
+                          </span>
+                        </div>
+                        <div className={`card-title${isOpen?' open':''}`}>{ev.title}</div>
+                        <div className="tags">
+                          {ev.tags.map((t,ti)=>(
+                            <span key={ti} className="tag" style={{background:`${tagColor(t)}18`,color:tagColor(t),border:`1px solid ${tagColor(t)}30`}}>#{t}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <span className="toggle">{isOpen?'−':'+'}</span>
+                    </div>
+                  </div>
+                  {isOpen&&(
+                    <div className="card-body">
+                      <p>{ev.body}</p>
+                      {ev.tweet&&<TweetCard tweet={ev.tweet}/>}
+                      {ev.link&&!ev.tweet&&(
+                        <a href={ev.link} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()}
+                          style={{display:'inline-block',marginTop:10,fontSize:12,color:'rgba(255,255,255,0.4)',textDecoration:'underline'}}>
+                          Source →
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="footer">Last updated Feb 28, 2026</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
